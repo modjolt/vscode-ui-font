@@ -24,7 +24,7 @@ This is the open request with the most votes in VS Code's repository: [3,817 vot
 **2.** Paste:
 
 ```text
-Give me microsoft/vscode with this exact mod: https://github.com/modjolt/vscode-ui-font/tree/9dd38742f45d10d408e815fa4c4bcd957301cd83/ui-font and nothing else. Use ModJolt from its Claude Code plugin; if ModJolt is not installed, stop and ask me to run /plugin install modjolt --marketplace modjolt/modjolt first. Use a fresh copy of the VS Code version the mod names. VS Code needs Node.js 24.22.3 and pnpm (corepack enable) on PATH before the install. If the import says the mod was made with a build command this copy does not have, set that command with modjolt config build. Show me what the mod changes and stop for my own approval before any third-party code runs. Then open the working app.
+Give me microsoft/vscode with this exact mod: https://github.com/modjolt/vscode-ui-font/tree/9dd38742f45d10d408e815fa4c4bcd957301cd83/ui-font and nothing else. Use ModJolt from its Claude Code plugin; if ModJolt is not installed, stop and ask me to run /plugin install modjolt --marketplace modjolt/modjolt first. Use a fresh copy of the VS Code version the mod names. VS Code needs Node.js 24.22.3 and pnpm (corepack enable) on PATH before the install. After the install and before the import, run pnpm run build-fast once in that copy: it builds plain VS Code with VS Code's own command, outside ModJolt's isolation, and without it the import fails, because a first build writes files the isolation refuses. Then set the build command with modjolt config build 'mkdir -p .build/bin && corepack enable --install-directory .build/bin pnpm && PATH="$PWD/.build/bin:$PATH" node build/next/build-fast.ts'. Show me what the mod changes and stop for my own approval before any third-party code runs. Then open the working app.
 ```
 
 Nothing from the mod runs until you approve it in your own terminal. The link is pinned to commit `9dd38742f45d10d408e815fa4c4bcd957301cd83`.
@@ -73,7 +73,7 @@ The patch, install and build were run on a clean copy, on one Apple silicon Mac:
 
 | | Application runtime | Check record |
 |---|---|---|
-| macOS | Native. Installed, built and the feature tried on a Mac, 2026-12-16. | Its checks need a browser and do not run on a Mac when you add the mod. They passed on the maintainers' Mac when the mod was saved, 2026-12-16. Code: VS Code 1.151.0, mod tree `9dd38742f45d10d408e815fa4c4bcd957301cd83`. Evidence: `ui-font/images/ui-font.gif` in that tree. Checks: `font-changes`, `size-changes` and `stock-unchanged`. |
+| macOS | Native. Installed, built and the feature tried on a Mac, 2026-12-16, with ModJolt 0.4.0-rc.6. | Its checks need a browser and do not run on a Mac when you add the mod. They passed on the maintainers' Mac when the mod was saved, 2026-12-16. Code: VS Code 1.151.0, mod tree `9dd38742f45d10d408e815fa4c4bcd957301cd83`. Evidence: `ui-font/images/ui-font.gif` in that tree. Checks: `font-changes`, `size-changes` and `stock-unchanged`. |
 | Linux | The app can run on Linux. | Not recorded. |
 
 Checked with Node.js 24. Node.js 24.22.3 and pnpm. VS Code is large: about 5 GB on disk, and about 5 minutes to install and build on the Mac it was tested on.
