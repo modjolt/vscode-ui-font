@@ -1,0 +1,308 @@
+diff --git a/src/vs/workbench/browser/workbench.contribution.ts b/src/vs/workbench/browser/workbench.contribution.ts
+index 6ca368944787292d9b3aba5ea4d673101acabd77..eb4e7cbc087411b57de697e6f510d9502eb98353 100644
+--- a/src/vs/workbench/browser/workbench.contribution.ts
++++ b/src/vs/workbench/browser/workbench.contribution.ts
+@@ -19,6 +19,7 @@ import { ActivityBarPosition, EditorActionsLocation, EditorTabsMode, LayoutSetti
+ import { defaultWindowTitle, defaultWindowTitleSeparator } from './parts/titlebar/windowTitle.js';
+ import { NEW_TAB_BUTTON_SETTING } from './parts/editor/newTabButton.js';
+ import { AppearanceCustomizationSettings } from './appearanceCustomization/appearanceCustomizationModel.js';
++import { WORKBENCH_FONT_FAMILY_SETTING, WorkbenchFontContribution } from './workbenchFont.js';
+ 
+ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration);
+ 
+@@ -31,6 +32,9 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 	// Dynamic Configuration
+ 	registerWorkbenchContribution2(DynamicWorkbenchSecurityConfiguration.ID, DynamicWorkbenchSecurityConfiguration, WorkbenchPhase.AfterRestored);
+ 
++	// Workbench Font
++	registerWorkbenchContribution2(WorkbenchFontContribution.ID, WorkbenchFontContribution, WorkbenchPhase.BlockStartup);
++
+ 	// Workbench
+ 	registry.registerConfiguration({
+ 		...workbenchConfigurationNodeBase,
+@@ -761,6 +765,11 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 				},
+ 				'additionalProperties': false
+ 			},
++			[WORKBENCH_FONT_FAMILY_SETTING]: {
++				'type': 'string',
++				'default': '',
++				'markdownDescription': localize('workbench.fontFamily', "Controls the font family of the workbench: menus, side bars, tabs, the status bar and dialogs. Leave it empty for the font of your system. The editor and the terminal have their own settings, such as `#editor.fontFamily#`.")
++			},
+ 			'workbench.fontAliasing': {
+ 				'type': 'string',
+ 				'enum': ['default', 'antialiased', 'none', 'auto'],
+diff --git a/src/vs/workbench/browser/workbenchFont.ts b/src/vs/workbench/browser/workbenchFont.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..d0af0e5b3a5194115ecbd71d56170f7587feace7
+--- /dev/null
++++ b/src/vs/workbench/browser/workbenchFont.ts
+@@ -0,0 +1,65 @@
++/*---------------------------------------------------------------------------------------------
++ *  Copyright (c) Microsoft Corporation. All rights reserved.
++ *  Licensed under the MIT License. See License.txt in the project root for license information.
++ *--------------------------------------------------------------------------------------------*/
++
++import { DEFAULT_FONT_FAMILY } from '../../base/browser/fonts.js';
++import { Disposable } from '../../base/common/lifecycle.js';
++import { IConfigurationService } from '../../platform/configuration/common/configuration.js';
++import { ILayoutService } from '../../platform/layout/browser/layoutService.js';
++import { IWorkbenchContribution } from '../common/contributions.js';
++
++export const WORKBENCH_FONT_FAMILY_SETTING = 'workbench.fontFamily';
++
++function getCustomFontFamily(configurationService: IConfigurationService): string {
++	const value = configurationService.getValue<unknown>(WORKBENCH_FONT_FAMILY_SETTING);
++	return typeof value === 'string' ? value.trim() : '';
++}
++
++/**
++ * The font family of the workbench: the configured one, with the platform's own font
++ * behind it for missing fonts and glyphs, or only the platform's own font.
++ */
++export function getWorkbenchFontFamily(configurationService: IConfigurationService): string {
++	const custom = getCustomFontFamily(configurationService);
++	return custom ? `${custom}, ${DEFAULT_FONT_FAMILY}` : DEFAULT_FONT_FAMILY;
++}
++
++/**
++ * Applies `workbench.fontFamily` to every window. Parts with a font of their own, such as
++ * the editor, the terminal and icons, are not affected.
++ */
++export class WorkbenchFontContribution extends Disposable implements IWorkbenchContribution {
++
++	static readonly ID = 'workbench.contrib.workbenchFont';
++
++	constructor(
++		@IConfigurationService private readonly configurationService: IConfigurationService,
++		@ILayoutService private readonly layoutService: ILayoutService
++	) {
++		super();
++
++		this.applyToAll();
++		this._register(this.layoutService.onDidAddContainer(({ container }) => this.apply(container)));
++		this._register(this.configurationService.onDidChangeConfiguration(e => {
++			if (e.affectsConfiguration(WORKBENCH_FONT_FAMILY_SETTING)) {
++				this.applyToAll();
++			}
++		}));
++	}
++
++	private applyToAll(): void {
++		for (const container of this.layoutService.containers) {
++			this.apply(container);
++		}
++	}
++
++	private apply(container: HTMLElement): void {
++		// Without the setting the style sheet decides, which also knows the fonts of each language.
++		// Cleared first: the browser ignores a value that is not valid CSS and would keep the old one.
++		container.style.fontFamily = '';
++		if (getCustomFontFamily(this.configurationService)) {
++			container.style.fontFamily = getWorkbenchFontFamily(this.configurationService);
++		}
++	}
++}
+diff --git a/src/vs/workbench/contrib/chat/browser/widget/input/chatInputPart.ts b/src/vs/workbench/contrib/chat/browser/widget/input/chatInputPart.ts
+index 3d1714f4eb93ccd8e7120f67c2638ab6b7620ecf..93f64ee1a17351c0719fb8ecef0cdb1184234c2a 100644
+--- a/src/vs/workbench/contrib/chat/browser/widget/input/chatInputPart.ts
++++ b/src/vs/workbench/contrib/chat/browser/widget/input/chatInputPart.ts
+@@ -6,7 +6,7 @@
+ import * as dom from '../../../../../../base/browser/dom.js';
+ import { addDisposableListener } from '../../../../../../base/browser/dom.js';
+ import { pauseCSSAnimationsWhenHidden } from '../../../../../../base/browser/animationSync.js';
+-import { DEFAULT_FONT_FAMILY } from '../../../../../../base/browser/fonts.js';
++import { getWorkbenchFontFamily, WORKBENCH_FONT_FAMILY_SETTING } from '../../../../../browser/workbenchFont.js';
+ import { IHistoryNavigationWidget } from '../../../../../../base/browser/history.js';
+ import { hasModifierKeys, StandardKeyboardEvent } from '../../../../../../base/browser/keyboardEvent.js';
+ import { IActionViewItem } from '../../../../../../base/browser/ui/actionbar/actionbar.js';
+@@ -1436,6 +1436,9 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 
+ 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+ 			const newOptions: IEditorOptions = {};
++			if (e.affectsConfiguration(WORKBENCH_FONT_FAMILY_SETTING)) {
++				this.updateInputEditorFontFamily();
++			}
+ 			if (e.affectsConfiguration(ChatConfiguration.GlobalAutoApprove)) {
+ 				this.setPermissionLevel(this._currentPermissionLevel.get());
+ 			}
+@@ -3308,7 +3311,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		}
+ 
+ 		const isCommand = isTerminalCommandInput(this._inputEditor.getModel()?.getLineContent(1) || '', this.getTerminalCommandPrefix());
+-		this._inputEditor.updateOptions({ fontFamily: isCommand ? EDITOR_FONT_DEFAULTS.fontFamily : DEFAULT_FONT_FAMILY });
++		this._inputEditor.updateOptions({ fontFamily: isCommand ? EDITOR_FONT_DEFAULTS.fontFamily : getWorkbenchFontFamily(this.configurationService) });
+ 	}
+ 
+ 	private handleTerminalCommandPaste(e: ClipboardEvent): void {
+@@ -4135,7 +4138,7 @@ export class ChatInputPart extends Disposable implements IHistoryNavigationWidge
+ 		options.pasteAs = EditorOptions.pasteAs.defaultValue;
+ 		options.readOnly = false;
+ 		options.ariaLabel = this._getAriaLabel();
+-		options.fontFamily = DEFAULT_FONT_FAMILY;
++		options.fontFamily = getWorkbenchFontFamily(this.configurationService);
+ 		options.padding = this._getInputEditorPadding();
+ 		options.cursorWidth = 1;
+ 		options.wrappingStrategy = 'advanced';
+diff --git a/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts b/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
+index 484a273676962c5a8ab2f83d0a9ee1aad5c2a019..ff62585c9b0555fb3eb99e691fdec7c9cde36137 100644
+--- a/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
++++ b/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
+@@ -4,7 +4,7 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { $, Dimension, append } from '../../../../../base/browser/dom.js';
+-import { DEFAULT_FONT_FAMILY } from '../../../../../base/browser/fonts.js';
++import { getWorkbenchFontFamily, WORKBENCH_FONT_FAMILY_SETTING } from '../../../../browser/workbenchFont.js';
+ import { IHistoryNavigationWidget } from '../../../../../base/browser/history.js';
+ import { Widget } from '../../../../../base/browser/ui/widget.js';
+ import { Emitter, Event } from '../../../../../base/common/event.js';
+@@ -156,7 +156,7 @@ export class SuggestEnabledInput extends Widget {
+ 
+ 		const editorOptions: IEditorConstructionOptions = mixin(
+ 			getSimpleEditorOptions(configurationService),
+-			getSuggestEnabledInputOptions(ariaLabel));
++			getSuggestEnabledInputOptions(configurationService, ariaLabel));
+ 		editorOptions.overflowWidgetsDomNode = options.overflowWidgetsDomNode;
+ 
+ 		const scopedContextKeyService = this.getScopedContextKeyService(contextKeyService);
+@@ -179,6 +179,9 @@ export class SuggestEnabledInput extends Widget {
+ 			}));
+ 
+ 		this._register(configurationService.onDidChangeConfiguration((e) => {
++			if (e.affectsConfiguration(WORKBENCH_FONT_FAMILY_SETTING)) {
++				this.inputWidget.updateOptions({ fontFamily: getWorkbenchFontFamily(configurationService) });
++			}
+ 			if (e.affectsConfiguration('editor.accessibilitySupport') ||
+ 				e.affectsConfiguration('editor.cursorBlinking')) {
+ 				const accessibilitySupport = configurationService.getValue<'auto' | 'off' | 'on'>('editor.accessibilitySupport');
+@@ -482,7 +485,7 @@ export class ContextScopedSuggestEnabledInputWithHistory extends SuggestEnabledI
+ 
+ setupSimpleEditorSelectionStyling('.suggest-input-container');
+ 
+-function getSuggestEnabledInputOptions(ariaLabel?: string): IEditorOptions {
++function getSuggestEnabledInputOptions(configurationService: IConfigurationService, ariaLabel?: string): IEditorOptions {
+ 	return {
+ 		fontSize: 13,
+ 		lineHeight: 20,
+@@ -493,7 +496,7 @@ function getSuggestEnabledInputOptions(ariaLabel?: string): IEditorOptions {
+ 			indentation: false
+ 		},
+ 		cursorWidth: 1,
+-		fontFamily: DEFAULT_FONT_FAMILY,
++		fontFamily: getWorkbenchFontFamily(configurationService),
+ 		ariaLabel: ariaLabel || '',
+ 		snippetSuggestions: 'none',
+ 		suggest: { filterGraceful: false, showIcons: false },
+diff --git a/src/vs/workbench/contrib/comments/browser/commentReply.ts b/src/vs/workbench/contrib/comments/browser/commentReply.ts
+index d044122b0303d51386aa5e58d8cc2ca4f7591ec2..6848716d6417e58ae9edbe036ca72d5438fdccb6 100644
+--- a/src/vs/workbench/contrib/comments/browser/commentReply.ts
++++ b/src/vs/workbench/contrib/comments/browser/commentReply.ts
+@@ -4,7 +4,7 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import * as dom from '../../../../base/browser/dom.js';
+-import { DEFAULT_FONT_FAMILY } from '../../../../base/browser/fonts.js';
++import { getWorkbenchFontFamily } from '../../../browser/workbenchFont.js';
+ import { getDefaultHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegateFactory.js';
+ import { MOUSE_CURSOR_TEXT_CSS_CLASS_NAME } from '../../../../base/browser/ui/mouseCursor/mouseCursor.js';
+ import { ProgressBar } from '../../../../base/browser/ui/progressbar/progressbar.js';
+@@ -116,7 +116,7 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
+ 		this._progressBar.hide();
+ 		if (container.closest('.comment-thread-floating-widget')) {
+ 			this.commentEditor.updateOptions({
+-				fontFamily: DEFAULT_FONT_FAMILY,
++				fontFamily: getWorkbenchFontFamily(configurationService),
+ 				fontWeight: 'normal',
+ 				wrappingStrategy: 'advanced',
+ 				padding: { top: 4, bottom: 4 },
+diff --git a/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts b/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts
+index 2c363f1517f98042c6000b18b5ead8fdce8d3ebf..9b9175b1634380191137e975cf831b926a05fda9 100644
+--- a/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts
++++ b/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts
+@@ -131,7 +131,7 @@ export const tocData: ITOCEntry<string> = {
+ 				{
+ 					id: 'workbench/appearance',
+ 					label: localize('appearance', "Appearance"),
+-					settings: ['workbench.activityBar.*', 'workbench.*color*', 'workbench.fontAliasing', 'workbench.iconTheme', 'workbench.sidebar.location', 'workbench.*.visible', 'workbench.tips.enabled', 'workbench.tree.*', 'workbench.view.*']
++					settings: ['workbench.activityBar.*', 'workbench.*color*', 'workbench.fontAliasing', 'workbench.fontFamily', 'workbench.iconTheme', 'workbench.sidebar.location', 'workbench.*.visible', 'workbench.tips.enabled', 'workbench.tree.*', 'workbench.view.*']
+ 				},
+ 				{
+ 					id: 'workbench/breadcrumbs',
+diff --git a/src/vs/workbench/contrib/scm/browser/scmInput.ts b/src/vs/workbench/contrib/scm/browser/scmInput.ts
+index 928d10a1831a774f17f2a102ff8d13f4b43659fa..8bba6163e76130aa5da9503842537989068d65b6 100644
+--- a/src/vs/workbench/contrib/scm/browser/scmInput.ts
++++ b/src/vs/workbench/contrib/scm/browser/scmInput.ts
+@@ -39,7 +39,7 @@ import { LinkDetector } from '../../../../editor/contrib/links/browser/links.js'
+ import { IOpenerService } from '../../../../platform/opener/common/opener.js';
+ import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
+ import { KeyCode } from '../../../../base/common/keyCodes.js';
+-import { DEFAULT_FONT_FAMILY } from '../../../../base/browser/fonts.js';
++import { getWorkbenchFontFamily, WORKBENCH_FONT_FAMILY_SETTING } from '../../../browser/workbenchFont.js';
+ import { Codicon } from '../../../../base/common/codicons.js';
+ import { ThemeIcon } from '../../../../base/common/themables.js';
+ import { AnchorAlignment } from '../../../../base/browser/ui/contextview/contextview.js';
+@@ -244,8 +244,6 @@ class SCMInputWidgetEditorOptions {
+ 	private readonly _onDidChange = new Emitter<void>();
+ 	readonly onDidChange = this._onDidChange.event;
+ 
+-	private readonly defaultInputFontFamily = DEFAULT_FONT_FAMILY;
+-
+ 	private readonly _disposables = new DisposableStore();
+ 
+ 	constructor(
+@@ -265,6 +263,7 @@ class SCMInputWidgetEditorOptions {
+ 					e.affectsConfiguration('editor.rulers') ||
+ 					e.affectsConfiguration('editor.wordWrap') ||
+ 					e.affectsConfiguration('editor.wordSegmenterLocales') ||
++					e.affectsConfiguration(WORKBENCH_FONT_FAMILY_SETTING) ||
+ 					e.affectsConfiguration('scm.inputFontFamily') ||
+ 					e.affectsConfiguration('scm.inputFontSize');
+ 			},
+@@ -321,7 +320,7 @@ class SCMInputWidgetEditorOptions {
+ 			return inputFontFamily;
+ 		}
+ 
+-		return this.defaultInputFontFamily;
++		return getWorkbenchFontFamily(this.configurationService);
+ 	}
+ 
+ 	private _getEditorFontSize(): number {
+diff --git a/src/vs/workbench/contrib/webview/browser/themeing.ts b/src/vs/workbench/contrib/webview/browser/themeing.ts
+index 8588af5ed1ca36e846094c2201f4a4d402768589..34e513db2fd889a354d0ebd8fd2d796a977f9ee2 100644
+--- a/src/vs/workbench/contrib/webview/browser/themeing.ts
++++ b/src/vs/workbench/contrib/webview/browser/themeing.ts
+@@ -3,7 +3,6 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+-import { DEFAULT_FONT_FAMILY } from '../../../../base/browser/fonts.js';
+ import { Emitter } from '../../../../base/common/event.js';
+ import { Disposable } from '../../../../base/common/lifecycle.js';
+ import { IEditorOptions, EditorFontLigatures } from '../../../../editor/common/config/editorOptions.js';
+@@ -13,6 +12,7 @@ import * as colorRegistry from '../../../../platform/theme/common/colorRegistry.
+ import { getSizeRegistry, sizeValueToCss } from '../../../../platform/theme/common/sizeRegistry.js';
+ import { ColorScheme } from '../../../../platform/theme/common/theme.js';
+ import { ISizeService } from '../../../../platform/theme/common/sizeService.js';
++import { getWorkbenchFontFamily, WORKBENCH_FONT_FAMILY_SETTING } from '../../../browser/workbenchFont.js';
+ import { IWorkbenchColorTheme, IWorkbenchThemeService } from '../../../services/themes/common/workbenchThemeService.js';
+ import { WebviewStyles } from './webview.js';
+ 
+@@ -42,7 +42,7 @@ export class WebviewThemeDataProvider extends Disposable {
+ 		}));
+ 		this._register(this._sizeService.onDidChangeSizes(() => this._reset()));
+ 
+-		const webviewConfigurationKeys = ['editor.fontFamily', 'editor.fontWeight', 'editor.fontSize', 'editor.fontLigatures', 'accessibility.underlineLinks'];
++		const webviewConfigurationKeys = ['editor.fontFamily', 'editor.fontWeight', 'editor.fontSize', 'editor.fontLigatures', 'accessibility.underlineLinks', WORKBENCH_FONT_FAMILY_SETTING];
+ 		this._register(this._configurationService.onDidChangeConfiguration(e => {
+ 			if (webviewConfigurationKeys.some(key => e.affectsConfiguration(key))) {
+ 				this._reset();
+@@ -82,7 +82,7 @@ export class WebviewThemeDataProvider extends Disposable {
+ 			}, {});
+ 
+ 			const styles = {
+-				'vscode-font-family': DEFAULT_FONT_FAMILY,
++				'vscode-font-family': getWorkbenchFontFamily(this._configurationService),
+ 				'vscode-font-weight': 'normal',
+ 				'vscode-font-size': '13px',
+ 				'vscode-editor-font-family': editorFontFamily,

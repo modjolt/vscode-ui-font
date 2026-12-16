@@ -1,0 +1,101 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.6",
+  "id": "ui-font",
+  "title": "I want to choose the font of VS Code's whole interface, not only the editor:…",
+  "app": "microsoft/vscode",
+  "upstream": "https://github.com/microsoft/vscode",
+  "base": {
+    "ref": "1.151.0",
+    "sha": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "font-changes",
+      "run": "node \"$MODJOLT_CHECKS/ui-font.mjs\" change",
+      "timeout": 300
+    },
+    {
+      "name": "stock-unchanged",
+      "run": "node \"$MODJOLT_CHECKS/ui-font.mjs\" stock",
+      "timeout": 300
+    }
+  ],
+  "files": [
+    "src/vs/workbench/browser/workbench.contribution.ts",
+    "src/vs/workbench/browser/workbenchFont.ts",
+    "src/vs/workbench/contrib/chat/browser/widget/input/chatInputPart.ts",
+    "src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts",
+    "src/vs/workbench/contrib/comments/browser/commentReply.ts",
+    "src/vs/workbench/contrib/preferences/browser/settingsLayout.ts",
+    "src/vs/workbench/contrib/scm/browser/scmInput.ts",
+    "src/vs/workbench/contrib/webview/browser/themeing.ts"
+  ],
+  "guards": [
+    "stock-unchanged"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "font-changes"
+    ],
+    "guards": [
+      "stock-unchanged"
+    ],
+    "on": {
+      "version": "1.151.0",
+      "commit": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "node": "24.22.3",
+      "date": "2026-12-16"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "1.151.0",
+      "commit": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97",
+      "content": "f4e458a1f823760ca62d61a05b34ca2e39f4691d2a8dfdd704a1d62a97332714",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "font-changes",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "stock-unchanged",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-16",
+      "exact": true
+    }
+  },
+  "setup": {
+    "install": "corepack pnpm install --frozen-lockfile",
+    "test": "npm test",
+    "hints": [],
+    "build": "mkdir -p .build/bin && corepack enable --install-directory .build/bin pnpm && PATH=\"$PWD/.build/bin:$PATH\" node build/next/build-fast.ts"
+  },
+  "hash": "f4e458a1f823760ca62d61a05b34ca2e39f4691d2a8dfdd704a1d62a97332714",
+  "listing": {
+    "description": "I want to choose the font of VS Code's whole interface, not only the editor:…, for microsoft/vscode 1.151.0. Community mod. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "vscode-mod",
+      "vscode",
+      "javascript"
+    ]
+  }
+}

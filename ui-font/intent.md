@@ -1,0 +1,1 @@
+I want to choose the font of VS Code's whole interface, not only the editor: a workbench.fontFamily setting that changes menus, sidebar, tabs, status bar and dialogs at once, without a restart (microsoft/vscode#519)
