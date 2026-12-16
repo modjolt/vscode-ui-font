@@ -24,7 +24,7 @@ This is the open request with the most votes in VS Code's repository: [3,817 vot
 **2.** Paste:
 
 ```text
-Give me microsoft/vscode with this exact mod: https://github.com/modjolt/vscode-ui-font/tree/9dd38742f45d10d408e815fa4c4bcd957301cd83/ui-font and nothing else. Use ModJolt from its Claude Code plugin; if ModJolt is not installed, stop and ask me to run /plugin install modjolt --marketplace modjolt/modjolt first. Use a fresh copy of the VS Code version the mod names. VS Code needs Node.js 24.22.3 and pnpm (corepack enable) on PATH before the install. Show me what the mod changes and stop for my own approval before any third-party code runs. Then open the working app.
+Give me microsoft/vscode with this exact mod: https://github.com/modjolt/vscode-ui-font/tree/9dd38742f45d10d408e815fa4c4bcd957301cd83/ui-font and nothing else. Use ModJolt from its Claude Code plugin; if ModJolt is not installed, stop and ask me to run /plugin install modjolt --marketplace modjolt/modjolt first. Use a fresh copy of the VS Code version the mod names. VS Code needs Node.js 24.22.3 and pnpm (corepack enable) on PATH before the install. If the import says the mod was made with a build command this copy does not have, set that command with modjolt config build. Show me what the mod changes and stop for my own approval before any third-party code runs. Then open the working app.
 ```
 
 Nothing from the mod runs until you approve it in your own terminal. The link is pinned to commit `9dd38742f45d10d408e815fa4c4bcd957301cd83`.
