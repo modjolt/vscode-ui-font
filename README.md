@@ -44,6 +44,8 @@ Add these to your settings, one or both:
 
 Remove a setting and the normal look is back.
 
+**Already available in VSCodium.** [VSCodium](https://github.com/VSCodium/vscodium), a ready-made build of VS Code's source, has its own settings for this, `workbench.experimental.fontFamily` and `workbench.experimental.fontSize`, with more control for each part of the window. If you want this without building anything, use that. This mod is for people who build VS Code 1.151.0 themselves and want a smaller patch. The two were written separately.
+
 **How the size works.** VS Code's interface has fixed sizes in hundreds of places. Instead of changing them all, the mod scales the window and gives code and the terminal their size back. That keeps the patch small enough to carry to the next VS Code version. Two results of that: extension pages, such as the Markdown preview, grow with the interface, and the space between lines of code can differ by up to one pixel.
 
 **Limits.** The size works in the desktop app, not in VS Code in a browser. The issue reporter window is not changed, and notebooks were not tried. It is a change to the source, so it works in a VS Code you build yourself (Code - OSS), not in the one downloaded from Microsoft. Code - OSS does not come set up for Microsoft's extension marketplace.
