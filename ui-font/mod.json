@@ -21,9 +21,19 @@
       "name": "stock-unchanged",
       "run": "node \"$MODJOLT_CHECKS/ui-font.mjs\" stock",
       "timeout": 300
+    },
+    {
+      "name": "size-changes",
+      "run": "node \"$MODJOLT_CHECKS/ui-font-size.mjs\"",
+      "timeout": 300
     }
   ],
   "files": [
+    "src/vs/base/browser/browser.ts",
+    "src/vs/editor/browser/config/editorConfiguration.ts",
+    "src/vs/editor/common/config/fontInfo.ts",
+    "src/vs/editor/common/config/interfaceScale.ts",
+    "src/vs/platform/window/electron-browser/window.ts",
     "src/vs/workbench/browser/workbench.contribution.ts",
     "src/vs/workbench/browser/workbenchFont.ts",
     "src/vs/workbench/contrib/chat/browser/widget/input/chatInputPart.ts",
@@ -31,7 +41,11 @@
     "src/vs/workbench/contrib/comments/browser/commentReply.ts",
     "src/vs/workbench/contrib/preferences/browser/settingsLayout.ts",
     "src/vs/workbench/contrib/scm/browser/scmInput.ts",
-    "src/vs/workbench/contrib/webview/browser/themeing.ts"
+    "src/vs/workbench/contrib/terminal/browser/terminalConfigurationService.ts",
+    "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+    "src/vs/workbench/contrib/webview/browser/themeing.ts",
+    "src/vs/workbench/electron-browser/desktop.contribution.ts",
+    "src/vs/workbench/electron-browser/workbenchFontSize.ts"
   ],
   "guards": [
     "stock-unchanged"
@@ -39,7 +53,8 @@
   "evidence": {
     "state": "verified",
     "proven": [
-      "font-changes"
+      "font-changes",
+      "size-changes"
     ],
     "guards": [
       "stock-unchanged"
@@ -57,7 +72,7 @@
       "state": "verified",
       "ref": "1.151.0",
       "commit": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97",
-      "content": "f4e458a1f823760ca62d61a05b34ca2e39f4691d2a8dfdd704a1d62a97332714",
+      "content": "6421c988e70ed58d6fe6b9adab02a6bbbdae73c11f3d407326705b2cc61f3267",
       "refKind": "tag",
       "env": {
         "os": "darwin",
@@ -75,6 +90,11 @@
           "name": "stock-unchanged",
           "role": "guard",
           "result": "pass"
+        },
+        {
+          "name": "size-changes",
+          "role": "proof",
+          "result": "pass"
         }
       ],
       "date": "2026-12-16",
@@ -87,7 +107,7 @@
     "hints": [],
     "build": "mkdir -p .build/bin && corepack enable --install-directory .build/bin pnpm && PATH=\"$PWD/.build/bin:$PATH\" node build/next/build-fast.ts"
   },
-  "hash": "f4e458a1f823760ca62d61a05b34ca2e39f4691d2a8dfdd704a1d62a97332714",
+  "hash": "6421c988e70ed58d6fe6b9adab02a6bbbdae73c11f3d407326705b2cc61f3267",
   "listing": {
     "description": "I want to choose the font of VS Code's whole interface, not only the editor:…, for microsoft/vscode 1.151.0. Community mod. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
     "topics": [

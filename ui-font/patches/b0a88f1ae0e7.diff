@@ -1,3 +1,155 @@
+diff --git a/src/vs/base/browser/browser.ts b/src/vs/base/browser/browser.ts
+index 643a599b89a0172b9734bb0c955eb50305d6baf7..bed7f903d56255022b970399c80e1678e8347e7b 100644
+--- a/src/vs/base/browser/browser.ts
++++ b/src/vs/base/browser/browser.ts
+@@ -22,11 +22,12 @@ class WindowManager {
+ 		return this.mapWindowIdToZoomLevel.get(this.getWindowId(targetWindow)) ?? 0;
+ 	}
+ 	setZoomLevel(zoomLevel: number, targetWindow: Window): void {
+-		if (this.getZoomLevel(targetWindow) === zoomLevel) {
++		const targetWindowId = this.getWindowId(targetWindow);
++		const zoomFactorChanged = this.windowIdsWithNewZoomFactor.delete(targetWindowId);
++		if (this.getZoomLevel(targetWindow) === zoomLevel && !zoomFactorChanged) {
+ 			return;
+ 		}
+ 
+-		const targetWindowId = this.getWindowId(targetWindow);
+ 		this.mapWindowIdToZoomLevel.set(targetWindowId, zoomLevel);
+ 		this._onDidChangeZoomLevel.fire(targetWindowId);
+ 	}
+@@ -34,11 +35,16 @@ class WindowManager {
+ 	// --- Zoom Factor
+ 
+ 	private readonly mapWindowIdToZoomFactor = new Map<number, number>();
++	// The factor can change while the level does not: the size of the interface is part of it
++	private readonly windowIdsWithNewZoomFactor = new Set<number>();
+ 
+ 	getZoomFactor(targetWindow: Window): number {
+ 		return this.mapWindowIdToZoomFactor.get(this.getWindowId(targetWindow)) ?? 1;
+ 	}
+ 	setZoomFactor(zoomFactor: number, targetWindow: Window): void {
++		if (this.getZoomFactor(targetWindow) !== zoomFactor) {
++			this.windowIdsWithNewZoomFactor.add(this.getWindowId(targetWindow));
++		}
+ 		this.mapWindowIdToZoomFactor.set(this.getWindowId(targetWindow), zoomFactor);
+ 	}
+ 
+diff --git a/src/vs/editor/browser/config/editorConfiguration.ts b/src/vs/editor/browser/config/editorConfiguration.ts
+index baeaef293aaed7f5526e9a62580eee75ab12ef26..8ccb85c33bfc70bb7f78994c9d4404f4ae04e6d7 100644
+--- a/src/vs/editor/browser/config/editorConfiguration.ts
++++ b/src/vs/editor/browser/config/editorConfiguration.ts
+@@ -15,6 +15,7 @@ import { migrateOptions } from './migrateOptions.js';
+ import { TabFocus } from './tabFocus.js';
+ import { ComputeOptionsMemory, ConfigurationChangedEvent, EditorOption, editorGpuAcceleration, editorOptionsRegistry, FindComputedEditorOptionValueById, IComputedEditorOptions, IEditorOptions, IEnvironmentalOptions } from '../../common/config/editorOptions.js';
+ import { EditorZoom } from '../../common/config/editorZoom.js';
++import { InterfaceScale } from '../../common/config/interfaceScale.js';
+ import { BareFontInfo, FontInfo, IValidatedEditorOptions } from '../../common/config/fontInfo.js';
+ import { createBareFontInfoFromValidatedSettings } from '../../common/config/fontInfoFromSettings.js';
+ import { IDimension } from '../../common/core/2d/dimension.js';
+@@ -95,6 +96,7 @@ export class EditorConfiguration extends Disposable implements IEditorConfigurat
+ 		}
+ 
+ 		this._register(EditorZoom.onDidChangeZoomLevel(() => this._recomputeOptions()));
++		this._register(InterfaceScale.onDidChange(() => this._recomputeOptions()));
+ 		this._register(TabFocus.onDidChangeTabFocus(() => this._recomputeOptions()));
+ 		this._register(this._containerObserver.onDidChange(() => this._recomputeOptions()));
+ 		this._register(FontMeasurements.onDidChange(() => this._recomputeOptions()));
+diff --git a/src/vs/editor/common/config/fontInfo.ts b/src/vs/editor/common/config/fontInfo.ts
+index 32122bbd7c941c10c7b265da1fdd651b1fd4cabb..b42e2564f7b3886ccfe15a5d604344297b404208 100644
+--- a/src/vs/editor/common/config/fontInfo.ts
++++ b/src/vs/editor/common/config/fontInfo.ts
+@@ -6,6 +6,7 @@
+ import * as platform from '../../../base/common/platform.js';
+ import { EditorOption, FindComputedEditorOptionValueById } from './editorOptions.js';
+ import { EditorZoom } from './editorZoom.js';
++import { InterfaceScale } from './interfaceScale.js';
+ 
+ /**
+  * Determined from empirical observations.
+@@ -49,6 +50,13 @@ export class BareFontInfo {
+ 		fontSize *= editorZoomLevelMultiplier;
+ 		lineHeight *= editorZoomLevelMultiplier;
+ 
++		// Simple widgets, such as the commit message box, are part of the interface and grow with it
++		if (!ignoreEditorZoom && InterfaceScale.value !== 1) {
++			fontSize /= InterfaceScale.value;
++			lineHeight = Math.round(lineHeight / InterfaceScale.value);
++			letterSpacing /= InterfaceScale.value;
++		}
++
+ 		if (fontVariationSettings === FONT_VARIATION_TRANSLATE) {
+ 			if (fontWeight === 'normal' || fontWeight === 'bold') {
+ 				fontVariationSettings = FONT_VARIATION_OFF;
+diff --git a/src/vs/editor/common/config/interfaceScale.ts b/src/vs/editor/common/config/interfaceScale.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f81fd99600f525186e14821fde1d13cc5fc3385a
+--- /dev/null
++++ b/src/vs/editor/common/config/interfaceScale.ts
+@@ -0,0 +1,26 @@
++/*---------------------------------------------------------------------------------------------
++ *  Copyright (c) Microsoft Corporation. All rights reserved.
++ *  Licensed under the MIT License. See License.txt in the project root for license information.
++ *--------------------------------------------------------------------------------------------*/
++
++import { Emitter } from '../../../base/common/event.js';
++
++/**
++ * How much larger than normal the host draws the whole window, code included, to change the
++ * size of the interface. Code editors divide their font by it, so that code keeps its own size.
++ */
++export const InterfaceScale = new class {
++
++	private readonly _onDidChange = new Emitter<number>();
++	readonly onDidChange = this._onDidChange.event;
++
++	private _value = 1;
++	get value(): number { return this._value; }
++
++	set(value: number): void {
++		if (this._value !== value) {
++			this._value = value;
++			this._onDidChange.fire(value);
++		}
++	}
++};
+diff --git a/src/vs/platform/window/electron-browser/window.ts b/src/vs/platform/window/electron-browser/window.ts
+index cdd43a4e00c3846137b99ce780e746363cbbc1c0..5cd47cdb041303d3262d3410a008bace6683dfe7 100644
+--- a/src/vs/platform/window/electron-browser/window.ts
++++ b/src/vs/platform/window/electron-browser/window.ts
+@@ -18,6 +18,18 @@ export enum ApplyZoomTarget {
+ export const MAX_ZOOM_LEVEL = 8;
+ export const MIN_ZOOM_LEVEL = -8;
+ 
++let interfaceScale = 1;
++
++/**
++ * Draw every window larger or smaller, on top of its zoom level, which stays as it is.
++ */
++export function applyInterfaceScale(scale: number): void {
++	interfaceScale = scale;
++	for (const { window } of Array.from(getWindows())) {
++		applyZoom(getZoomLevel(window), window);
++	}
++}
++
+ /**
+  * Apply a zoom level to the window. Also sets it in our in-memory
+  * browser helper so that it can be accessed in non-electron layers.
+@@ -34,9 +46,12 @@ export function applyZoom(zoomLevel: number, target: ApplyZoomTarget | Window):
+ 		targetWindows.push(target);
+ 	}
+ 
++	const zoomFactor = zoomLevelToZoomFactor(zoomLevel) * interfaceScale;
++	const webFrameZoomLevel = interfaceScale === 1 ? zoomLevel : Math.log(zoomFactor) / Math.log(zoomLevelToZoomFactor(1));
++
+ 	for (const targetWindow of targetWindows) {
+-		getGlobals(targetWindow)?.webFrame?.setZoomLevel(zoomLevel);
+-		setZoomFactor(zoomLevelToZoomFactor(zoomLevel), targetWindow);
++		getGlobals(targetWindow)?.webFrame?.setZoomLevel(webFrameZoomLevel);
++		setZoomFactor(zoomFactor, targetWindow);
+ 		setZoomLevel(zoomLevel, targetWindow);
+ 	}
+ }
 diff --git a/src/vs/workbench/browser/workbench.contribution.ts b/src/vs/workbench/browser/workbench.contribution.ts
 index 6ca368944787292d9b3aba5ea4d673101acabd77..eb4e7cbc087411b57de697e6f510d9502eb98353 100644
 --- a/src/vs/workbench/browser/workbench.contribution.ts
@@ -217,7 +369,7 @@ index d044122b0303d51386aa5e58d8cc2ca4f7591ec2..6848716d6417e58ae9edbe036ca72d54
  				wrappingStrategy: 'advanced',
  				padding: { top: 4, bottom: 4 },
 diff --git a/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts b/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts
-index 2c363f1517f98042c6000b18b5ead8fdce8d3ebf..9b9175b1634380191137e975cf831b926a05fda9 100644
+index 2c363f1517f98042c6000b18b5ead8fdce8d3ebf..729e4bd1d26da2e5349906ff175ea9006cb8918a 100644
 --- a/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts
 +++ b/src/vs/workbench/contrib/preferences/browser/settingsLayout.ts
 @@ -131,7 +131,7 @@ export const tocData: ITOCEntry<string> = {
@@ -225,7 +377,7 @@ index 2c363f1517f98042c6000b18b5ead8fdce8d3ebf..9b9175b1634380191137e975cf831b92
  					id: 'workbench/appearance',
  					label: localize('appearance', "Appearance"),
 -					settings: ['workbench.activityBar.*', 'workbench.*color*', 'workbench.fontAliasing', 'workbench.iconTheme', 'workbench.sidebar.location', 'workbench.*.visible', 'workbench.tips.enabled', 'workbench.tree.*', 'workbench.view.*']
-+					settings: ['workbench.activityBar.*', 'workbench.*color*', 'workbench.fontAliasing', 'workbench.fontFamily', 'workbench.iconTheme', 'workbench.sidebar.location', 'workbench.*.visible', 'workbench.tips.enabled', 'workbench.tree.*', 'workbench.view.*']
++					settings: ['workbench.activityBar.*', 'workbench.*color*', 'workbench.fontAliasing', 'workbench.fontFamily', 'workbench.fontSize', 'workbench.iconTheme', 'workbench.sidebar.location', 'workbench.*.visible', 'workbench.tips.enabled', 'workbench.tree.*', 'workbench.view.*']
  				},
  				{
  					id: 'workbench/breadcrumbs',
@@ -268,6 +420,61 @@ index 928d10a1831a774f17f2a102ff8d13f4b43659fa..8bba6163e76130aa5da9503842537989
  	}
  
  	private _getEditorFontSize(): number {
+diff --git a/src/vs/workbench/contrib/terminal/browser/terminalConfigurationService.ts b/src/vs/workbench/contrib/terminal/browser/terminalConfigurationService.ts
+index 385e1b055d110ae4e8edddaa5bcc11a95f763971..55875855253394c11c8e12d7b0a31546c6c83164 100644
+--- a/src/vs/workbench/contrib/terminal/browser/terminalConfigurationService.ts
++++ b/src/vs/workbench/contrib/terminal/browser/terminalConfigurationService.ts
+@@ -7,6 +7,7 @@ import { Emitter, Event } from '../../../../base/common/event.js';
+ import { Disposable, toDisposable } from '../../../../base/common/lifecycle.js';
+ import { type IEditorOptions } from '../../../../editor/common/config/editorOptions.js';
+ import { EDITOR_FONT_DEFAULTS } from '../../../../editor/common/config/fontInfo.js';
++import { InterfaceScale } from '../../../../editor/common/config/interfaceScale.js';
+ import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+ import { ITerminalConfigurationService, LinuxDistro } from './terminal.js';
+ import type { IXtermCore } from './xterm-private.js';
+@@ -49,6 +50,7 @@ export class TerminalConfigurationService extends Disposable implements ITermina
+ 				this._updateConfig();
+ 			}
+ 		}));
++		this._register(InterfaceScale.onDidChange(() => this._onConfigChanged.fire()));
+ 	}
+ 
+ 	setPanelContainer(panelContainer: HTMLElement): void { return this._fontMetrics.setPanelContainer(panelContainer); }
+@@ -148,6 +150,11 @@ export class TerminalFontMetrics extends Disposable {
+ 			}
+ 		}
+ 
++		// The whole window is scaled for the size of the interface, the terminal keeps its own size
++		if (typeof fontSize === 'number') {
++			fontSize /= InterfaceScale.value;
++		}
++
+ 		// Always fallback to monospace, otherwise a proportional font may become the default
+ 		fontFamily += ', monospace';
+ 
+diff --git a/src/vs/workbench/contrib/terminal/browser/terminalInstance.ts b/src/vs/workbench/contrib/terminal/browser/terminalInstance.ts
+index 5b7af934a5dd08fe1791a0fa16c32c241b910aac..c1b2b3b561a514eed068c64764e01e6a2592509c 100644
+--- a/src/vs/workbench/contrib/terminal/browser/terminalInstance.ts
++++ b/src/vs/workbench/contrib/terminal/browser/terminalInstance.ts
+@@ -24,6 +24,7 @@ import * as path from '../../../../base/common/path.js';
+ import { OS, OperatingSystem, isLinux, isMacintosh, isWindows } from '../../../../base/common/platform.js';
+ import { ScrollbarVisibility } from '../../../../base/common/scrollable.js';
+ import { URI } from '../../../../base/common/uri.js';
++import { InterfaceScale } from '../../../../editor/common/config/interfaceScale.js';
+ import { TabFocus } from '../../../../editor/browser/config/tabFocus.js';
+ import * as nls from '../../../../nls.js';
+ import { IAccessibilityService } from '../../../../platform/accessibility/common/accessibility.js';
+@@ -608,6 +609,10 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
+ 			}
+ 		});
+ 
++		this._register(InterfaceScale.onDidChange(() => {
++			this._layoutSettingsChanged = true;
++			this._resize();
++		}));
+ 		this._register(this._configurationService.onDidChangeConfiguration(async e => {
+ 			if (e.affectsConfiguration(AccessibilityVerbositySettingId.Terminal)) {
+ 				this._setAriaLabel(this.xterm?.raw, this._instanceId, this.title);
 diff --git a/src/vs/workbench/contrib/webview/browser/themeing.ts b/src/vs/workbench/contrib/webview/browser/themeing.ts
 index 8588af5ed1ca36e846094c2201f4a4d402768589..34e513db2fd889a354d0ebd8fd2d796a977f9ee2 100644
 --- a/src/vs/workbench/contrib/webview/browser/themeing.ts
@@ -306,3 +513,93 @@ index 8588af5ed1ca36e846094c2201f4a4d402768589..34e513db2fd889a354d0ebd8fd2d796a
  				'vscode-font-weight': 'normal',
  				'vscode-font-size': '13px',
  				'vscode-editor-font-family': editorFontFamily,
+diff --git a/src/vs/workbench/electron-browser/desktop.contribution.ts b/src/vs/workbench/electron-browser/desktop.contribution.ts
+index 7befcee20f61e2ec59420fae98d9b931e0e32a5b..fa758096136bb38c05f58300bde5d0100bc8189e 100644
+--- a/src/vs/workbench/electron-browser/desktop.contribution.ts
++++ b/src/vs/workbench/electron-browser/desktop.contribution.ts
+@@ -28,11 +28,16 @@ import { NativeWindow } from './window.js';
+ import { ModifierKeyEmitter } from '../../base/browser/dom.js';
+ import { applicationConfigurationNodeBase, securityConfigurationNodeBase } from '../common/configuration.js';
+ import { MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL } from '../../platform/window/electron-browser/window.js';
++import { registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
++import { DEFAULT_WORKBENCH_FONT_SIZE, MAX_WORKBENCH_FONT_SIZE, MIN_WORKBENCH_FONT_SIZE, WORKBENCH_FONT_SIZE_SETTING, WorkbenchFontSizeContribution } from './workbenchFontSize.js';
+ import product from '../../platform/product/common/product.js';
+ 
+ // Actions
+ (function registerActions(): void {
+ 
++	// Font size of the workbench
++	registerWorkbenchContribution2(WorkbenchFontSizeContribution.ID, WorkbenchFontSizeContribution, WorkbenchPhase.BlockStartup);
++
+ 	// Actions: Zoom
+ 	registerAction2(ZoomInAction);
+ 	registerAction2(ZoomOutAction);
+@@ -199,6 +204,15 @@ import product from '../../platform/product/common/product.js';
+ 				'scope': ConfigurationScope.APPLICATION,
+ 				'description': localize('restoreFullscreen', "Controls whether a window should restore to full screen mode if it was exited in full screen mode.")
+ 			},
++			[WORKBENCH_FONT_SIZE_SETTING]: {
++				'type': 'number',
++				'default': DEFAULT_WORKBENCH_FONT_SIZE,
++				'minimum': MIN_WORKBENCH_FONT_SIZE,
++				'maximum': MAX_WORKBENCH_FONT_SIZE,
++				'markdownDescription': localize('workbench.fontSize', "Controls the font size in pixels of the workbench: menus, side bars, tabs, the status bar and dialogs. Icons and rows grow with the text. Code editors and the terminal keep the size of their own settings, such as `#editor.fontSize#`."),
++				ignoreSync: true,
++				tags: ['accessibility']
++			},
+ 			'window.zoomLevel': {
+ 				'type': 'number',
+ 				'default': 0,
+diff --git a/src/vs/workbench/electron-browser/workbenchFontSize.ts b/src/vs/workbench/electron-browser/workbenchFontSize.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..bafc6b2f444963c4f21df919ad4a705de8833043
+--- /dev/null
++++ b/src/vs/workbench/electron-browser/workbenchFontSize.ts
+@@ -0,0 +1,47 @@
++/*---------------------------------------------------------------------------------------------
++ *  Copyright (c) Microsoft Corporation. All rights reserved.
++ *  Licensed under the MIT License. See License.txt in the project root for license information.
++ *--------------------------------------------------------------------------------------------*/
++
++import { Disposable } from '../../base/common/lifecycle.js';
++import { InterfaceScale } from '../../editor/common/config/interfaceScale.js';
++import { IConfigurationService } from '../../platform/configuration/common/configuration.js';
++import { applyInterfaceScale } from '../../platform/window/electron-browser/window.js';
++import { IWorkbenchContribution } from '../common/contributions.js';
++
++export const WORKBENCH_FONT_SIZE_SETTING = 'workbench.fontSize';
++export const DEFAULT_WORKBENCH_FONT_SIZE = 13;
++export const MIN_WORKBENCH_FONT_SIZE = 9;
++export const MAX_WORKBENCH_FONT_SIZE = 26;
++
++/**
++ * Applies `workbench.fontSize`. Text, rows and icons of the interface have sizes that fit each
++ * other, so they are scaled together, and code editors and the terminal take the scale back.
++ */
++export class WorkbenchFontSizeContribution extends Disposable implements IWorkbenchContribution {
++
++	static readonly ID = 'workbench.contrib.workbenchFontSize';
++
++	constructor(
++		@IConfigurationService private readonly configurationService: IConfigurationService
++	) {
++		super();
++
++		this.apply();
++		this._register(this.configurationService.onDidChangeConfiguration(e => {
++			if (e.affectsConfiguration(WORKBENCH_FONT_SIZE_SETTING)) {
++				this.apply();
++			}
++		}));
++	}
++
++	private apply(): void {
++		const value = this.configurationService.getValue<unknown>(WORKBENCH_FONT_SIZE_SETTING);
++		const size = typeof value === 'number' && Number.isFinite(value) ? Math.min(Math.max(value, MIN_WORKBENCH_FONT_SIZE), MAX_WORKBENCH_FONT_SIZE) : DEFAULT_WORKBENCH_FONT_SIZE;
++		const scale = size / DEFAULT_WORKBENCH_FONT_SIZE;
++		if (scale !== InterfaceScale.value) {
++			applyInterfaceScale(scale);
++			InterfaceScale.set(scale);
++		}
++	}
++}

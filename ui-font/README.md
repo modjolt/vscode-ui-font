@@ -32,7 +32,7 @@ Nothing is sent until you approve a publish plan in your own terminal. The repos
 
 | | Application runtime | Check record |
 |---|---|---|
-| macOS | Native. The checks ran the app on the host. | Code: commit `b0a88f1ae0e7` (from tag `1.151.0`), mod content `f4e458a1f823`. Environment: macOS 27.3 (Apple silicon), on the host. Checks: font-changes passed, stock-unchanged passed. Date: 2026-12-16. ModJolt 0.4.0-rc.6. |
+| macOS | Native. The checks ran the app on the host. | Code: commit `b0a88f1ae0e7` (from tag `1.151.0`), mod content `6421c988e70e`. Environment: macOS 27.3 (Apple silicon), on the host. Checks: font-changes passed, stock-unchanged passed, size-changes passed. Date: 2026-12-16. ModJolt 0.4.0-rc.6. |
 | Linux | Not recorded. | Not recorded. |
 
 ModJolt has not reviewed this mod. The author's own verification is not assumed: ModJolt runs every check again on your machine when you import it. The checks ran with Node 24.22.3.
@@ -41,6 +41,11 @@ ModJolt has not reviewed this mod. The author's own verification is not assumed:
 
 It changes these files of microsoft/vscode at commit `b0a88f1ae0e7` (from tag `1.151.0`):
 
+- `src/vs/base/browser/browser.ts`
+- `src/vs/editor/browser/config/editorConfiguration.ts`
+- `src/vs/editor/common/config/fontInfo.ts`
+- `src/vs/editor/common/config/interfaceScale.ts`
+- `src/vs/platform/window/electron-browser/window.ts`
 - `src/vs/workbench/browser/workbench.contribution.ts`
 - `src/vs/workbench/browser/workbenchFont.ts`
 - `src/vs/workbench/contrib/chat/browser/widget/input/chatInputPart.ts`
@@ -48,12 +53,17 @@ It changes these files of microsoft/vscode at commit `b0a88f1ae0e7` (from tag `1
 - `src/vs/workbench/contrib/comments/browser/commentReply.ts`
 - `src/vs/workbench/contrib/preferences/browser/settingsLayout.ts`
 - `src/vs/workbench/contrib/scm/browser/scmInput.ts`
+- `src/vs/workbench/contrib/terminal/browser/terminalConfigurationService.ts`
+- `src/vs/workbench/contrib/terminal/browser/terminalInstance.ts`
 - `src/vs/workbench/contrib/webview/browser/themeing.ts`
+- `src/vs/workbench/electron-browser/desktop.contribution.ts`
+- `src/vs/workbench/electron-browser/workbenchFontSize.ts`
 
 | Check | What it shows | Command |
 |---|---|---|
 | `font-changes` | proof: failed without the mod, passed with it | `node "$MODJOLT_CHECKS/ui-font.mjs" change` |
 | `stock-unchanged` | guard: passed with and without the mod | `node "$MODJOLT_CHECKS/ui-font.mjs" stock` |
+| `size-changes` | proof: failed without the mod, passed with it | `node "$MODJOLT_CHECKS/ui-font-size.mjs"` |
 
 It does not touch your existing copies of vscode or their data: your agent fetches a fresh copy. Undo restores code, not data the app stored while the mod ran. A check proves the behaviour it tests, not that the code is safe.
 
