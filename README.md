@@ -39,7 +39,7 @@ Add this to your settings:
 
 - It changes the interface in every VS Code window. Remove the setting and the system font is back.
 - The code editor keeps `editor.fontFamily`, and icons stay icons.
-- The text boxes for chat, comments, commit messages and search follow it too, unless they have a font setting of their own.
+- The text boxes for chat, comments, commit messages, extension search and settings search follow it too, unless they have a font setting of their own.
 - Extension pages (webviews) are given the same font.
 - A value that is not a font is ignored.
 
