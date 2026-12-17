@@ -5,8 +5,6 @@
 
 **Official ModJolt mod.** Not endorsed by Microsoft or the VS Code project.
 
-**Runs on macOS.** Its checks need a browser, so they do not run on a Mac: ModJolt adds the mod and marks it NOT CHECKED ON THIS MAC. Not tried on Linux yet.
-
 ![The VS Code window while settings.json changes: the explorer, tabs and title switch to Georgia, Futura and Comic Sans MS, then grow to 20 pixels and shrink to 10, while the code keeps its own font and size](images/ui-font.gif)
 
 Two settings for the interface of [VS Code](https://github.com/microsoft/vscode) **1.151.0**: `workbench.fontFamily` and `workbench.fontSize`. Explorer, tabs, panels, menus and status bar change at once, without a restart. Your code and the terminal keep their own font and size.
@@ -16,6 +14,8 @@ This is the open request with the most votes in VS Code's repository: [3,817 vot
 **Asked for in** [vscode #519](https://github.com/microsoft/vscode/issues/519) ([our answer](https://github.com/microsoft/vscode/issues/519#issuecomment-7783945051)).
 
 ## Install
+
+**Runs on macOS.** Its checks need a browser, so they do not run on a Mac: ModJolt adds the mod and marks it NOT CHECKED ON THIS MAC. Not tried on Linux yet.
 
 **1.** Once, in Claude Code:
 
