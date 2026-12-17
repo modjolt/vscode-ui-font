@@ -13,6 +13,8 @@ Two settings for the interface of [VS Code](https://github.com/microsoft/vscode)
 
 This is the open request with the most votes in VS Code's repository: [3,817 votes, open since November 2015](https://github.com/microsoft/vscode/issues/519) (counted on 2026-12-16).
 
+**Asked for in** [vscode #519](https://github.com/microsoft/vscode/issues/519) ([our answer](https://github.com/microsoft/vscode/issues/519#issuecomment-7783945051)).
+
 ## Install
 
 **1.** Once, in Claude Code:
