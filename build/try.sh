@@ -9,7 +9,8 @@ case "$(uname -s)" in
   Darwin) ditto -x -k "$dist"/*.zip "$work" ;;
   *) python -m zipfile -e "$dist"/code-oss-ui-font-windows-x64.zip "$work" ;;  # Windows runners have no unzip
 esac
-cli=$(find "$work" -path '*bin/code-oss*' -type f | grep -v '\.ps1$' | sort | head -1)
+# Linux and Windows: bin/code-oss; macOS: Code - OSS.app/Contents/Resources/app/bin/code
+cli=$(find "$work" \( -path '*bin/code-oss' -o -path '*bin/code-oss.cmd' -o -path '*Contents/Resources/app/bin/code' \) -type f | sort | head -1 || true)
 [ -n "$cli" ] || { echo "no code-oss command in the download"; exit 1; }
 echo "command: $cli"
 version=$("$cli" --version | head -1)
