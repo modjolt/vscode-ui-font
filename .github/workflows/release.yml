@@ -17,7 +17,7 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-24.04, platform: linux, arch: x64, out: VSCode-linux-x64 }
-          - { os: macos-26, platform: darwin, arch: arm64, out: VSCode-darwin-arm64 }
+          - { os: macos-15-intel, platform: darwin, arch: x64, out: VSCode-darwin-x64 }
           - { os: windows-2025, platform: win32, arch: x64, out: VSCode-win32-x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 300
@@ -84,9 +84,9 @@ jobs:
           case ${{ matrix.platform }} in
             linux) tar -czf dist/code-oss-ui-font-linux-x64.tar.gz -C . ${{ matrix.out }} ;;
             darwin)
-              # Not signed by a developer: a signature made here, so that macOS on Apple silicon starts it at all.
+              # Not signed by a developer: a signature made here, so that macOS starts it at all.
               codesign --force --deep --sign - "${{ matrix.out }}/Code - OSS.app"
-              ditto -c -k --keepParent "${{ matrix.out }}/Code - OSS.app" dist/code-oss-ui-font-macos-arm64.zip ;;
+              ditto -c -k --keepParent "${{ matrix.out }}/Code - OSS.app" dist/code-oss-ui-font-macos-x64.zip ;;
             win32) 7z a -tzip -bd dist/code-oss-ui-font-windows-x64.zip ./${{ matrix.out }} > /dev/null ;;
           esac
           ls -l dist
@@ -102,7 +102,7 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-24.04, platform: linux }
-          - { os: macos-26, platform: darwin }
+          - { os: macos-15-intel, platform: darwin }
           - { os: windows-2025, platform: win32 }
     runs-on: ${{ matrix.os }}
     defaults:

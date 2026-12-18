@@ -5,7 +5,7 @@ Built from VS Code's source at commit `b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97`
 | File | For |
 |---|---|
 | `code-oss-ui-font-linux-x64.tar.gz` | Linux, x64. Run `VSCode-linux-x64/code-oss` |
-| `code-oss-ui-font-macos-arm64.zip` | macOS on Apple silicon |
+| `code-oss-ui-font-macos-x64.zip` | macOS, Intel. On Apple silicon it runs through Rosetta 2 |
 | `code-oss-ui-font-windows-x64.zip` | Windows, x64. Run `Code - OSS.exe` |
 
 This is Code - OSS, not Microsoft's Visual Studio Code: it has no Microsoft branding, telemetry or extension marketplace. Extensions come from [Open VSX](https://open-vsx.org) if you set it up, or from `.vsix` files. Your VS Code settings and extensions are not touched; it keeps its own.
