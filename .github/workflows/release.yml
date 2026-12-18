@@ -48,7 +48,7 @@ jobs:
         run: |
           echo ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true | sudo debconf-set-selections
           sudo apt-get update -q && sudo apt-get install -y -q pkg-config libxkbfile-dev libkrb5-dev libgbm1 xvfb ttf-mscorefonts-installer
-          fc-list | grep -E "Georgia|Courier New" | head -2
+          fc-match Georgia; fc-match "Courier New"
       - name: Install, as VS Code's own build does
         working-directory: app
         env:
@@ -66,6 +66,13 @@ jobs:
           node "$MODJOLT_CHECKS/ui-font.mjs" change
           node "$MODJOLT_CHECKS/ui-font.mjs" stock
           node "$MODJOLT_CHECKS/ui-font-size.mjs"
+      # The Windows package step reads signatures with signtool, which the runner has in the Windows SDK.
+      - name: signtool on the PATH (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          d=$(ls -d "/c/Program Files (x86)/Windows Kits/10/bin/"10.*/x64 | sort -V | tail -1)
+          test -f "$d/signtool.exe"
+          cygpath -w "$d" >> "$GITHUB_PATH"
       - name: Build the app
         working-directory: app
         env:
