@@ -28,6 +28,8 @@ jobs:
     defaults:
       run: { shell: bash }
     steps:
+      - name: Keep line endings as they are (Windows)
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { path: mod, persist-credentials: false }
       - name: Get VS Code's source, 1.151.0, by commit
@@ -42,7 +44,11 @@ jobs:
         with: { node-version: '24.22.3' }
       - name: Tools the native modules need
         if: runner.os == 'Linux'
-        run: sudo apt-get update -q && sudo apt-get install -y -q pkg-config libxkbfile-dev libkrb5-dev libgbm1 xvfb
+        # ttf-mscorefonts-installer: the checks draw the interface in Georgia and the editor in Courier New
+        run: |
+          echo ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true | sudo debconf-set-selections
+          sudo apt-get update -q && sudo apt-get install -y -q pkg-config libxkbfile-dev libkrb5-dev libgbm1 xvfb ttf-mscorefonts-installer
+          fc-list | grep -E "Georgia|Courier New" | head -2
       - name: Install, as VS Code's own build does
         working-directory: app
         env:
@@ -62,6 +68,8 @@ jobs:
           node "$MODJOLT_CHECKS/ui-font-size.mjs"
       - name: Build the app
         working-directory: app
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # the build downloads built-in extensions from GitHub
         run: pnpm run gulp vscode-${{ matrix.platform }}-${{ matrix.arch }}-min
       - name: Pack
         run: |
