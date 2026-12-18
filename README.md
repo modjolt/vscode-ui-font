@@ -11,6 +11,14 @@ Two settings for the interface of [VS Code](https://github.com/microsoft/vscode)
 
 This is the open request with the most votes in VS Code's repository: [3,817 votes, open since November 2015](https://github.com/microsoft/vscode/issues/519) (counted on 2026-12-16).
 
+**Get it.** Code - OSS 1.151.0 with this mod, next to your VS Code (your settings and extensions are not touched). On Linux x64:
+
+```bash
+curl -fsSL https://github.com/modjolt/vscode-ui-font/releases/download/v2/code-oss-ui-font-linux-x64.tar.gz | tar xz && ./VSCode-linux-x64/code-oss
+```
+
+Then set `workbench.fontFamily` and `workbench.fontSize` in its settings. [All downloads](https://github.com/modjolt/vscode-ui-font/releases/latest): Linux x64, macOS (Intel; on Apple silicon it runs through Rosetta 2) and Windows x64. It is Code - OSS, not Microsoft's build: no Microsoft branding, telemetry or extension marketplace.
+
 **Asked for in** [vscode #519](https://github.com/microsoft/vscode/issues/519) ([our answer](https://github.com/microsoft/vscode/issues/519#issuecomment-7783945051)).
 
 ## Install
