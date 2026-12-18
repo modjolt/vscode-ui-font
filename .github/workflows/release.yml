@@ -17,7 +17,7 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-24.04, platform: linux, arch: x64, out: VSCode-linux-x64 }
-          - { os: macos-15, platform: darwin, arch: arm64, out: VSCode-darwin-arm64 }
+          - { os: macos-26, platform: darwin, arch: arm64, out: VSCode-darwin-arm64 }
           - { os: windows-2025, platform: win32, arch: x64, out: VSCode-win32-x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 300
@@ -102,7 +102,7 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-24.04, platform: linux }
-          - { os: macos-15, platform: darwin }
+          - { os: macos-26, platform: darwin }
           - { os: windows-2025, platform: win32 }
     runs-on: ${{ matrix.os }}
     defaults:
