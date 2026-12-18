@@ -7,7 +7,7 @@ work=$(mktemp -d)
 case "$(uname -s)" in
   Linux) tar -xzf "$dist"/*.tar.gz -C "$work" ;;
   Darwin) ditto -x -k "$dist"/*.zip "$work" ;;
-  *) unzip -q "$dist"/*.zip -d "$work" ;;
+  *) python -m zipfile -e "$dist"/code-oss-ui-font-windows-x64.zip "$work" ;;  # Windows runners have no unzip
 esac
 cli=$(find "$work" -path '*bin/code-oss*' -type f | grep -v '\.ps1$' | sort | head -1)
 [ -n "$cli" ] || { echo "no code-oss command in the download"; exit 1; }
