@@ -86,7 +86,7 @@ The patch, install and build were run on a clean copy, on one Apple silicon Mac:
 | macOS | Native. Installed, built and the feature tried on a Mac, 2026-12-16, with ModJolt 0.4.0-rc.6. | Its checks need a browser and do not run on a Mac when you add the mod. They passed on the maintainers' Mac when the mod was saved, 2026-12-16. Code: VS Code 1.151.0, mod tree `9dd38742f45d10d408e815fa4c4bcd957301cd83`. Evidence: `ui-font/images/ui-font.gif` in that tree. Checks: `font-changes`, `size-changes` and `stock-unchanged`. |
 | Linux | The app can run on Linux. | Not recorded. |
 
-Checked with Node.js 24. Node.js 24.22.3 and pnpm. VS Code is large: about 5 GB on disk, and about 5 minutes to install and build on the Mac it was tested on.
+Checked with Node.js 24. Node.js 24.22.3 and pnpm. VS Code is large: about 5 GB on disk, and about 5 minutes to install and build on the Mac it was tested on. The download at the top needs neither Node.js nor ModJolt.
 
 ## Licence
 
