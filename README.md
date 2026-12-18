@@ -3,7 +3,7 @@
 <!-- modjolt:generated start -->
 <img src="images/modjolt-mark.png" alt="ModJolt" width="160">
 
-**Official ModJolt mod.** Not endorsed by Microsoft or the VS Code project.
+**Official [ModJolt](https://github.com/modjolt/modjolt) mod.** ModJolt: you describe the feature you want in an app, Claude Code builds it, and ModJolt keeps it working when the app updates. Not endorsed by Microsoft or the VS Code project.
 
 ![The VS Code window while settings.json changes: the explorer, tabs and title switch to Georgia, Futura and Comic Sans MS, then grow to 20 pixels and shrink to 10, while the code keeps its own font and size](images/ui-font.gif)
 
